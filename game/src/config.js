@@ -1,0 +1,10 @@
+export const FIELD={w:1200,h:650,left:105,right:1095,top:104,bottom:594,goalTop:278,goalBottom:420};
+export const STEP=1/60;
+export const MATCH_SECONDS=120;
+export const RED='#df563f';
+export const BLUE='#3686ba';
+export const WHITE='#f4f3dc';
+export const MUD=[{x:420,y:222,w:108,h:64},{x:655,y:435,w:130,h:58},{x:830,y:260,w:82,h:94}];
+export const PUDDLES=[{x:330,y:435,r:40},{x:756,y:200,r:34}];
+export const TEAMS=['BATA MUDA FC','SAMUDRA FC'];
+export const COPY={title:'LAPANGAN BECEK',subtitle:'FINAL HUJAN DERAS',start:'MULAI FINAL',instructions:'Rangkai umpan. Cari celah. Menangkan final sebelum hujan reda.',controls:'WASD / PANAH  GERAK     SHIFT  LARI\nX  UMPAN     Z  TEMBAK     KLIK  ARAHKAN'};

@@ -1,0 +1,20 @@
+import {STEP,MATCH_SECONDS} from './config.js';
+import {createRandom} from './random.js';
+import {createWorld,resetWorld,giveBall,nearest,scoreGoal,restartKickoff} from './world.js';
+import {moveBall,kick,collidePlayers} from './physics.js';
+import {updateTeams} from './ai.js';
+import {drain} from './stamina.js';
+import {createInput} from './input.js';
+import {createRenderer} from './render.js';
+import {stageShot} from './shots.js';
+import {chirp} from './audio.js';
+const params=new URLSearchParams(location.search);const seed=Number(params.get('seed')??1);const canvas=document.querySelector('#game');const status=document.querySelector('#status');const world=createWorld(createRandom(seed));const renderer=createRenderer(canvas);const input=createInput(canvas);let screen='title',clock=0,accumulator=0,last=performance.now(),shotClock='00:00',wasX=false,wasZ=false;
+function fmt(t){const s=Math.max(0,Math.floor(t));return `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;}
+function begin(){resetWorld(world);screen='play';clock=0;status.textContent='Final dimulai.';chirp('whistle');}
+function pass(){const p=world.ball.owner;if(!p||p.team!==0)return;const options=world.players.filter(q=>q.team===0&&q!==p);const receiver=options.reduce((a,b)=>Math.hypot(b.x-p.x,b.y-p.y)<Math.hypot(a.x-p.x,a.y-p.y)?b:a);kick(world,p,{x:receiver.x+18,y:receiver.y},3.1,0);p.hasBall=false;world.passes++;world.selected=receiver;chirp();}
+function shoot(){const p=world.ball.owner;if(!p||p.team!==0)return;const distance=Math.abs(1080-p.x);const spread=(world.random()-.5)*(distance>450?130:42);kick(world,p,{x:1130,y:349+spread},distance>450?2.5:4.1,300+Math.max(0,170-distance*.25));p.hasBall=false;world.shots++;chirp();}
+function actions(){if(input.down('enter',' ')){if(screen==='title'||screen==='end')begin();else if(screen==='goal'){restartKickoff(world);screen='play';}}const x=input.down('x'),z=input.down('z');if(x&&!wasX)pass();if(z&&!wasZ)shoot();wasX=x;wasZ=z;const click=input.consumePointer();if(click&&screen==='title')begin();else if(click&&screen==='end')begin();else if(click&&screen==='play'){const teammate=world.players.filter(p=>p.team===0).reduce((a,b)=>Math.hypot(b.x-click.x,b.y-click.y)<Math.hypot(a.x-click.x,a.y-click.y)?b:a);if(Math.hypot(teammate.x-click.x,teammate.y-click.y)<45&&world.ball.owner?.team===0){kick(world,world.ball.owner,teammate,3,0);world.ball.owner.hasBall=false;world.passes++;}else if(world.ball.owner?.team===0)shoot();}}
+function step(dt){if(screen==='goal'){world.goalFlash-=dt;if(world.goalFlash<=0){restartKickoff(world);screen='play';}return;}if(screen!=='play')return;clock+=dt;if(clock>=MATCH_SECONDS){screen='end';status.textContent=`Peluit akhir ${world.score[0]} ${world.score[1]}`;return;}const owner=world.ball.owner;if(owner?.team===0){const d=input.direction();const sprint=input.sprint();const speed=drain(owner,dt,sprint)*105;owner.vx=d.x*speed;owner.vy=d.y*speed;owner.x+=owner.vx*dt;owner.y+=owner.vy*dt;owner.x=Math.max(120,Math.min(1080,owner.x));owner.y=Math.max(120,Math.min(578,owner.y));world.selected=owner;}else if(!owner){const p=nearest(world,0,world.ball.x,world.ball.y);const d=input.direction();const speed=drain(p,dt,input.sprint())*96;p.vx=d.x*speed;p.vy=d.y*speed;p.x+=p.vx*dt;p.y+=p.vy*dt;world.selected=p;}updateTeams(world,dt);const goal=moveBall(world,dt);collidePlayers(world);if(goal===0||goal===1){scoreGoal(world,goal);screen='goal';status.textContent='Gol! Sorakan penonton!';chirp('goal');}}
+function frame(now){requestAnimationFrame(frame);if(params.has('shot')){if(!window.__shotReady){const scene=stageShot(params.get('shot'),world);shotClock=scene.clock;renderer.draw(world,scene.screen,scene.clock,seed);window.__shotReady=true;}return;}const delta=Math.min(.08,(now-last)/1000);last=now;accumulator+=delta;actions();while(accumulator>=STEP){step(STEP);accumulator-=STEP;}renderer.draw(world,screen,fmt(clock),seed);}
+window.__lapangan={world,get screen(){return screen;},start:begin,pass,shoot};
+requestAnimationFrame(frame);

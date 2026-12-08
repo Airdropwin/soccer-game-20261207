@@ -1,0 +1,12 @@
+import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
+import { buildDossier, DossierError } from './vendor/makefun-game.ts';
+const here=fileURLToPath(new URL('.',import.meta.url));
+const output=process.env.MAKEFUN_OUTPUT_DIR??'/output';
+mkdirSync(output,{recursive:true});
+cpSync(join(here,'game'),join(output,'game'),{recursive:true});
+mkdirSync(join(output,'screenshots'),{recursive:true});
+if(existsSync(join(here,'screenshots')))cpSync(join(here,'screenshots'),join(output,'screenshots'),{recursive:true});
+try{writeFileSync(join(output,'dossier.json'),buildDossier(output,{text_max_bytes:163840,screenshots:{max:4,max_bytes:262144},game_max_files:993,game_max_bytes:50331648,game_path_max_bytes:1000}));}
+catch(error){if(error instanceof DossierError){console.error('Dossier ditolak: '+error.message);process.exitCode=1;}else throw error;}
